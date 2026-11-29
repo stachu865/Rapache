@@ -40,7 +40,6 @@ String::from_utf8_lossy(&out).into_owned()
 }
 fn handle_client(mut stream: TcpStream) {
 let mut buffer = [0; 1024];
-// Odczytaj żądanie HTTP (ignorujemy zawartość)
 let _ = stream.read(&mut buffer);
 let first_line = String::from_utf8_lossy(&buffer);
 let mut parts = first_line.split_whitespace();
@@ -49,14 +48,14 @@ let raw_url = parts.next().unwrap_or("/");
 let path = handle_url(raw_url);
 let mut body = File::open(path)
     .unwrap();
-let mut  str_buff = String::new();    
-let _ = body.read_to_string(&mut str_buff);
-str_buff = format!("HTTP/1.1 200 OK\r\n\r\n{}", str_buff);
-let _ = stream.write_all(str_buff.as_bytes());
+let mut buff:Vec<u8> = vec![];    
+let _ = body.read_to_end(&mut buff);
+let mut http:Vec<u8> = "HTTP/1.1 200 OK\r\n\r\n".as_bytes().to_vec();
+http.append(&mut buff);
+let _ = stream.write_all(&http);
 let _ = stream.flush();
 
-// KLUCZOWE: jawnie zamknij połączenie
-//let _ = stream.shutdown(std::net::Shutdown::Both);
+let _ = stream.shutdown(std::net::Shutdown::Both);
 }
 
 fn main() -> std::io::Result<()> {
